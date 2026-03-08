@@ -1,0 +1,349 @@
+cat > /home/yuri/workbench/polyatom_core/facets/rust_facet/src/models/atom.rs << 'EOF'
+//! Модель Атома (Задачи)
+//! Путь: /home/yuri/workbench/polyatom_core/facets/rust_facet/src/models/atom.rs
+
+use std::collections::HashMap;
+
+/// Уникальный идентификатор атома
+pub type AtomId = String;
+
+/// Потребляемые ресурсы (имя -> количество)
+pub type ResourceMap = HashMap<String, u32>;
+
+/// Атом - базовая единица работы в системе
+#[derive(Debug, Clone)]
+pub struct Atom {
+    /// Уникальный ID
+    pub id: AtomId,
+    /// Длительность выполнения (в условных единицах времени)
+    pub duration: u32,
+    /// Список ID атомов, от которых зависит этот
+    pub dependencies: Vec<AtomId>,
+    /// Потребляемые ресурсы
+    pub resources: ResourceMap,
+}
+
+impl Atom {
+    /// Конструктор атома
+    pub fn new(id: &str, duration: u32) -> Self {
+        Atom {
+            id: id.to_string(),
+            duration,
+            dependencies: Vec::new(),
+            resources: HashMap::new(),
+        }
+    }
+
+    /// Добавить зависимость
+    pub fn add_dependency(&mut self, dependency_id: &str) {
+        self.dependencies.push(dependency_id.to_string());
+    }
+
+    /// Добавить ресурс
+    pub fn add_resource(&mut self, name: &str, amount: u32) {
+        self.resources.insert(name.to_string(), amount);
+    }
+
+    /// Проверка, есть ли зависимости
+    pub fn has_dependencies(&self) -> bool {
+        !self.dependencies.is_empty()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_atom_creation() {
+        let atom = Atom::new("test_atom", 10);
+        assert_eq!(atom.id, "test_atom");
+        assert_eq!(atom.duration, 10);
+        assert!(!atom.has_dependencies());
+    }
+
+    #[test]
+    fn test_atom_with_dependency() {
+        let mut atom = Atom::new("child", 5);
+        atom.add_dependency("parent");
+        assert!(atom.has_dependencies());
+        assert_eq!(atom.dependencies.len(), 1);
+    }
+}
+EOF
+
+
+cat > /home/yuri/workbench/polyatom_core/facets/rust_facet/src/models/mod.rs << 'EOF'
+//! Модуль моделей данных
+//! Путь: /home/yuri/workbench/polyatom_core/facets/rust_facet/src/models/mod.rs
+
+pub mod atom;
+pub use atom::Atom;
+pub use atom::AtomId;
+pub use atom::ResourceMap;
+EOF
+
+cat > /home/yuri/workbench/polyatom_core/facets/rust_facet/src/graph/dependency.rs << 'EOF'
+//! Граф зависимостей атомов
+//! Путь: /home/yuri/workbench/polyatom_core/facets/rust_facet/src/graph/dependency.rs
+
+use std::collections::{HashMap, HashSet, VecDeque};
+use crate::models::{Atom, AtomId};
+
+/// Ошибки работы с графом
+#[derive(Debug, Clone)]
+pub enum GraphError {
+    CycleDetected(Vec<AtomId>),
+    AtomNotFound(AtomId),
+    InvalidDependency { from: AtomId, to: AtomId },
+}
+
+/// Граф зависимостей
+pub struct DependencyGraph {
+    /// Все атомы по ID
+    atoms: HashMap<AtomId, Atom>,
+    /// Ребра графа: от кого -> к кому (кто от кого зависит)
+    edges: HashMap<AtomId, Vec<AtomId>>,
+    /// Обратные ребра для поиска зависимых
+    reverse_edges: HashMap<AtomId, Vec<AtomId>>,
+}
+
+impl DependencyGraph {
+    pub fn new() -> Self {
+        DependencyGraph {
+            atoms: HashMap::new(),
+            edges: HashMap::new(),
+            reverse_edges: HashMap::new(),
+        }
+    }
+
+    /// Добавить атом в граф
+    pub fn add_atom(&mut self, atom: Atom) -> Result<(), GraphError> {
+        let id = atom.id.clone();
+        
+        // Проверка на дубликат
+        if self.atoms.contains_key(&id) {
+            return Err(GraphError::AtomNotFound(id));
+        }
+
+        self.atoms.insert(id.clone(), atom);
+        self.edges.insert(id.clone(), Vec::new());
+        self.reverse_edges.insert(id, Vec::new());
+        Ok(())
+    }
+
+    /// Добавить связь зависимости
+    pub fn add_edge(&mut self, from: &str, to: &str) -> Result<(), GraphError> {
+        // from зависит от to
+        
+        if !self.atoms.contains_key(from) || !self.atoms.contains_key(to) {
+            return Err(GraphError::AtomNotFound(from.to_string()));
+        }
+
+        // Добавляем в прямые ребра (кто от кого зависит)
+        if let Some(deps) = self.edges.get_mut(from) {
+            deps.push(to.to_string());
+        }
+
+        // Добавляем в обратные ребра (кто зависит от этого)
+        if let Some(dependents) = self.reverse_edges.get_mut(to) {
+            dependents.push(from.to_string());
+        }
+
+        Ok(())
+    }
+
+    /// Топологическая сортировка (алгоритм Кана)
+    /// Возвращает порядок выполнения атомов
+    pub fn topological_sort(&self) -> Result<Vec<AtomId>, GraphError> {
+        let mut in_degree: HashMap<AtomId, usize> = HashMap::new();
+        let mut queue: VecDeque<AtomId> = VecDeque::new();
+        let mut result: Vec<AtomId> = Vec::new();
+
+        // Вычисляем входящие степени
+        for atom_id in self.atoms.keys() {
+            let deps = self.edges.get(atom_id).map(|v| v.len()).unwrap_or(0);
+            in_degree.insert(atom_id.clone(), deps);
+            
+            if deps == 0 {
+                queue.push_back(atom_id.clone());
+            }
+        }
+
+        // Обрабатываем очередь
+        while let Some(current) = queue.pop_front() {
+            result.push(current.clone());
+
+            // Уменьшаем степень для зависимых
+            if let Some(dependents) = self.reverse_edges.get(&current) {
+                for dependent in dependents {
+                    if let Some(degree) = in_degree.get_mut(dependent) {
+                        *degree -= 1;
+                        if *degree == 0 {
+                            queue.push_back(dependent.clone());
+                        }
+                    }
+                }
+            }
+        }
+
+        // Проверка на циклы
+        if result.len() != self.atoms.len() {
+            let remaining: Vec<AtomId> = self.atoms.keys()
+                .filter(|k| !result.contains(k))
+                .cloned()
+                .collect();
+            return Err(GraphError::CycleDetected(remaining));
+        }
+
+        Ok(result)
+    }
+
+    /// Получить атом по ID
+    pub fn get_atom(&self, id: &str) -> Option<&Atom> {
+        self.atoms.get(id)
+    }
+
+    /// Количество атомов
+    pub fn len(&self) -> usize {
+        self.atoms.len()
+    }
+}
+
+impl Default for DependencyGraph {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_simple_graph() {
+        let mut graph = DependencyGraph::new();
+        
+        let a = Atom::new("A", 10);
+        let b = Atom::new("B", 5);
+        
+        graph.add_atom(a).unwrap();
+        graph.add_atom(b).unwrap();
+        graph.add_edge("B", "A").unwrap(); // B зависит от A
+
+        let order = graph.topological_sort().unwrap();
+        assert_eq!(order.len(), 2);
+        assert_eq!(order[0], "A"); // A должно быть первым
+    }
+
+    #[test]
+    fn test_cycle_detection() {
+        let mut graph = DependencyGraph::new();
+        
+        let a = Atom::new("A", 10);
+        let b = Atom::new("B", 5);
+        
+        graph.add_atom(a).unwrap();
+        graph.add_atom(b).unwrap();
+        graph.add_edge("A", "B").unwrap();
+        graph.add_edge("B", "A").unwrap(); // Цикл!
+
+        let result = graph.topological_sort();
+        assert!(matches!(result, Err(GraphError::CycleDetected(_))));
+    }
+}
+EOF
+
+cat > /home/yuri/workbench/polyatom_core/facets/rust_facet/src/graph/mod.rs << 'EOF'
+//! Модуль графа зависимостей
+//! Путь: /home/yuri/workbench/polyatom_core/facets/rust_facet/src/graph/mod.rs
+
+pub mod dependency;
+pub use dependency::DependencyGraph;
+pub use dependency::GraphError;
+EOF
+
+cat > /home/yuri/workbench/polyatom_core/facets/rust_facet/src/main.rs << 'EOF'
+//! PolyAtom Core - Rust Facet
+//! Путь: /home/yuri/workbench/polyatom_core/facets/rust_facet/src/main.rs
+
+mod models;
+mod graph;
+mod scheduler;
+
+use models::{Atom, AtomId};
+use graph::DependencyGraph;
+
+fn main() {
+    println!("=== PolyAtom Core: Rust Facet ===");
+    println!("Инициализация планировщика...");
+
+    // Создаем тестовый граф
+    let mut graph = DependencyGraph::new();
+
+    // Атом A - базовая задача
+    let mut atom_a = Atom::new("build_core", 10);
+    atom_a.add_resource("cpu", 2);
+    graph.add_atom(atom_a).unwrap();
+
+    // Атом B - зависит от A
+    let mut atom_b = Atom::new("compile_libs", 5);
+    atom_b.add_dependency("build_core");
+    atom_b.add_resource("cpu", 4);
+    graph.add_atom(atom_b).unwrap();
+
+    // Атом C - зависит от A
+    let mut atom_c = Atom::new("run_tests", 8);
+    atom_c.add_dependency("build_core");
+    atom_c.add_resource("memory", 1024);
+    graph.add_atom(atom_c).unwrap();
+
+    // Атом D - зависит от B и C
+    let mut atom_d = Atom::new("deploy", 3);
+    atom_d.add_dependency("compile_libs");
+    atom_d.add_dependency("run_tests");
+    graph.add_atom(atom_d).unwrap();
+
+    println!("Добавлено атомов: {}", graph.len());
+
+    // Топологическая сортировка
+    match graph.topological_sort() {
+        Ok(order) => {
+            println!("\nПорядок выполнения:");
+            for (i, atom_id) in order.iter().enumerate() {
+                let atom = graph.get_atom(atom_id).unwrap();
+                println!("  {}. {} (длительность: {})", i + 1, atom.id, atom.duration);
+            }
+            println!("\nУспех: граф ациклический, план построен.");
+        }
+        Err(e) => {
+            println!("\nОшибка: {:?}", e);
+        }
+    }
+
+    println!("\n=== Тесты завершены ===");
+}
+EOF
+
+
+Заглушки для остальных модулей (чтобы компилировалось):
+cat > /home/yuri/workbench/polyatom_core/facets/rust_facet/src/scheduler/mod.rs << 'EOF'
+//! Модуль планировщика
+pub mod planner;
+EOF
+
+cat > /home/yuri/workbench/polyatom_core/facets/rust_facet/src/scheduler/planner.rs << 'EOF'
+//! Планировщик задач
+pub struct Planner {
+    pub name: String,
+}
+
+impl Planner {
+    pub fn new(name: &str) -> Self {
+        Planner { name: name.to_string() }
+    }
+}
+EOF
+
+
+Следующий шаг: OCaml грань (реализуем ту же логику для сравнения подходов) или Racket DSL (для описания задач).

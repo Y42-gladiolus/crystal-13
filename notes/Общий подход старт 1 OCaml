@@ -1,0 +1,253 @@
+ Переходим к OCaml грани
+Теперь реализуем ту же логику на OCaml. Ты увидишь разницу: там нет владения (ownership), но есть строгая модульность и неизменяемость по умолчанию.
+Шаг 1. Инициализация структуры
+
+mkdir -p /home/yuri/workbench/polyatom_core/facets/ocaml_facet/src
+mkdir -p /home/yuri/workbench/polyatom_core/facets/ocaml_facet/tests
+
+# Создаем файл описания проекта для Dune (стандарт сборки OCaml)
+cat > /home/yuri/workbench/polyatom_core/facets/ocaml_facet/dune-project << 'EOF'
+(lang dune-project)
+(version 3.0)
+(name polyatom_ocaml)
+EOF
+
+# Создаем файл конфигурации сборки
+cat > /home/yuri/workbench/polyatom_core/facets/ocaml_facet/dune << 'EOF'
+(executable
+ (name main)
+ (modules main atom graph))
+EOF
+
+Шаг 2. Модель Атома (atom.ml)
+В OCaml мы используем алгебраические типы и неизменяемые записи.
+cat > /home/yuri/workbench/polyatom_core/facets/ocaml_facet/src/atom.ml << 'EOF'
+(* Модель Атома *)
+(* Путь: /home/yuri/workbench/polyatom_core/facets/ocaml_facet/src/atom.ml *)
+
+type resource_map = (string * int) list
+
+type t = {
+  id : string;
+  duration : int;
+  dependencies : string list;
+  resources : resource_map;
+}
+
+(* Конструктор *)
+let create ~id ~duration = {
+  id;
+  duration;
+  dependencies = [];
+  resources = [];
+}
+
+(* Добавить зависимость (возвращает НОВЫЙ атом, неизменяемость) *)
+let add_dependency atom dep_id = {
+  atom with dependencies = dep_id :: atom.dependencies
+}
+
+(* Добавить ресурс *)
+let add_resource atom name amount = {
+  atom with resources = (name, amount) :: atom.resources
+}
+
+(* Проверка наличия зависимостей *)
+let has_dependencies atom = 
+  List.length atom.dependencies > 0
+
+(* Для отладки *)
+let to_string atom = 
+  Printf.sprintf "Atom(%s, duration=%d, deps=%d)" 
+    atom.id atom.duration (List.length atom.dependencies)
+EOF
+
+Шаг 3. Граф Зависимостей (graph.ml)
+Здесь мы реализуем топологическую сортировку. Обрати внимание: в OCaml нет HashMap в стандартной библиотеке без подгрузки, поэтому используем Map.Make(String)
+
+cat > /home/yuri/workbench/polyatom_core/facets/ocaml_facet/src/graph.ml << 'EOF'
+(* Граф зависимостей *)
+(* Путь: /home/yuri/workbench/polyatom_core/facets/ocaml_facet/src/graph.ml *)
+
+module StringMap = Map.Make(String)
+
+type t = {
+  atoms : Atom.t StringMap.t;
+  edges : string list StringMap.t; (* кто от кого зависит *)
+  reverse_edges : string list StringMap.t; (* кто зависит от кого *)
+}
+
+type error = 
+  | CycleDetected of string list
+  | AtomNotFound of string
+
+type 'a result = ('a, error) Result.t
+
+(* Пустой граф *)
+let empty = {
+  atoms = StringMap.empty;
+  edges = StringMap.empty;
+  reverse_edges = StringMap.empty;
+}
+
+(* Добавить атом *)
+let add_atom graph atom = 
+  let id = atom.Atom.id in
+  if StringMap.mem id graph.atoms then
+    Result.Error (AtomNotFound id)
+  else
+    let new_graph = {
+      atoms = StringMap.add id atom graph.atoms;
+      edges = StringMap.add id [] graph.edges;
+      reverse_edges = StringMap.add id [] graph.reverse_edges;
+    } in
+    Result.Ok new_graph
+
+(* Добавить ребро: from зависит от to *)
+let add_edge graph from_id to_id =
+  if not (StringMap.mem from_id graph.atoms) || 
+     not (StringMap.mem to_id graph.atoms) then
+    Result.Error (AtomNotFound from_id)
+  else
+    let update_list key value map = 
+      match StringMap.find_opt key map with
+      | Some lst -> StringMap.add key (value :: lst) map
+      | None -> StringMap.add key [value] map
+    in
+    let new_edges = update_list from_id to_id graph.edges in
+    let new_reverse = update_list to_id from_id graph.reverse_edges in
+    Result.Ok { graph with edges = new_edges; reverse_edges = new_reverse }
+
+(* Топологическая сортировка - алгоритм Кана *)
+let topological_sort graph =
+  let module Q = struct
+    type t = string list
+    let empty = []
+    let is_empty q = q = []
+    let push q item = item :: q
+    let pop q = 
+      match q with
+      | [] -> None, []
+      | x :: xs -> Some x, xs
+  end in
+  
+  (* Вычисляем входящие степени *)
+  let in_degree = StringMap.fold 
+    (fun id _ acc -> 
+       let deps = match StringMap.find_opt id graph.edges with
+         | Some lst -> List.length lst
+         | None -> 0 in
+       StringMap.add id deps acc)
+    graph.atoms StringMap.empty
+  in
+  
+  (* Рекурсивная обработка очереди *)
+  let rec process queue result in_deg edges rev_edges =
+    if Q.is_empty queue then
+      if List.length result = StringMap.length graph.atoms then
+        Result.Ok (List.rev result)
+      else
+        let remaining = StringMap.fold 
+          (fun id _ acc -> if List.mem id result then acc else id :: acc)
+          graph.atoms [] in
+        Result.Error (CycleDetected remaining)
+    else
+      let current_opt, queue_rest = Q.pop queue in
+      match current_opt with
+      | None -> Result.Ok (List.rev result)
+      | Some current ->
+          let new_result = current :: result in
+          (* Находим всех, кто зависит от текущего *)
+          let dependents = match StringMap.find_opt current rev_edges with
+            | Some lst -> lst
+            | None -> [] in
+          (* Обновляем степени *)
+          let new_in_deg = List.fold_left 
+            (fun acc dep -> 
+               match StringMap.find_opt dep acc with
+               | Some deg -> StringMap.add dep (deg - 1) acc
+               | None -> acc)
+            in_deg dependents in
+          (* Добавляем в очередь те, у которых степень 0 *)
+          let new_queue = List.fold_left
+            (fun q dep -> 
+               match StringMap.find_opt dep new_in_deg with
+               | Some 0 -> Q.push q dep
+               | _ -> q)
+            queue_rest dependents in
+          process new_queue new_result new_in_deg edges rev_edges
+  in
+  
+  (* Начальная очередь - атомы без зависимостей *)
+  let init_queue = StringMap.fold 
+    (fun id deg q -> if deg = 0 then Q.push q id else q)
+    in_degree Q.empty
+  in
+  
+  process init_queue [] in_degree graph.edges graph.reverse_edges
+
+(* Количество атомов *)
+let length graph = StringMap.length graph.atoms
+EOF
+
+Шаг 4. Точка входа (main.ml)
+cat > /home/yuri/workbench/polyatom_core/facets/ocaml_facet/src/main.ml << 'EOF'
+(* PolyAtom Core - OCaml Facet *)
+(* Путь: /home/yuri/workbench/polyatom_core/facets/ocaml_facet/src/main.ml *)
+
+open Printf
+
+let () =
+  printf "=== PolyAtom Core: OCaml Facet ===\n";
+  
+  let graph0 = Graph.empty in
+  
+  (* Создаем атомы *)
+  let atom_a = Atom.create ~id:"build_core" ~duration:10 in
+  let atom_b = Atom.create ~id:"compile_libs" ~duration:5 
+    |> Atom.add_dependency "build_core" in
+  let atom_c = Atom.create ~id:"run_tests" ~duration:8 
+    |> Atom.add_dependency "build_core" in
+  let atom_d = Atom.create ~id:"deploy" ~duration:3 
+    |> Atom.add_dependency "compile_libs"
+    |> Atom.add_dependency "run_tests" in
+  
+  (* Добавляем в граф *)
+  let graph1 = match Graph.add_atom graph0 atom_a with
+    | Ok g -> g | Error e -> failwith "Atom A error" in
+  let graph2 = match Graph.add_atom graph1 atom_b with
+    | Ok g -> g | Error e -> failwith "Atom B error" in
+  let graph3 = match Graph.add_atom graph2 atom_c with
+    | Ok g -> g | Error e -> failwith "Atom C error" in
+  let graph4 = match Graph.add_atom graph3 atom_d with
+    | Ok g -> g | Error e -> failwith "Atom D error" in
+  
+  (* Добавляем ребра *)
+  let graph5 = match Graph.add_edge graph4 "compile_libs" "build_core" with
+    | Ok g -> g | Error e -> failwith "Edge B-A error" in
+  let graph6 = match Graph.add_edge graph5 "run_tests" "build_core" with
+    | Ok g -> g | Error e -> failwith "Edge C-A error" in
+  let graph7 = match Graph.add_edge graph6 "deploy" "compile_libs" with
+    | Ok g -> g | Error e -> failwith "Edge D-B error" in
+  let graph8 = match Graph.add_edge graph7 "deploy" "run_tests" with
+    | Ok g -> g | Error e -> failwith "Edge D-C error" in
+  
+  printf "Атомов в графе: %d\n" (Graph.length graph8);
+  
+  (* Сортировка *)
+  match Graph.topological_sort graph8 with
+  | Ok order ->
+      printf "Порядок выполнения:\n";
+      List.iteri (fun i id -> printf "  %d. %s\n" (i + 1) id) order
+  | Error (Graph.CycleDetected ids) ->
+      printf "Обнаружен цикл в атомах: %s\n" (String.concat ", " ids)
+  | Error (Graph.AtomNotFound id) ->
+      printf "Атом не найден: %s\n" id
+EOF
+
+Шаг 5. Сборка и запуск OCaml
+Проверим, есть ли ocaml и dune:
+Собираем и запускаем:
+cd /home/yuri/workbench/polyatom_core/facets/ocaml_facet
+dune build
+./_build/default/src/main.exe

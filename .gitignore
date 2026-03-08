@@ -1,0 +1,51 @@
+# === Build artifacts ===
+# Rust
+/home/yuri/workbench/polyatom_core/facets/rust_facet/target/
+*.rs.bk
+
+# OCaml/Dune
+/home/yuri/workbench/polyatom_core/facets/ocaml_facet/_build/
+/home/yuri/workbench/polyatom_core/facets/ocaml_facet/*.byte
+/home/yuri/workbench/polyatom_core/facets/ocaml_facet/*.native
+*.cmo *.cmi *.cmx *.cma *.cmxa *.o
+
+# Racket
+*.zo
+compiled/
+/home/yuri/workbench/polyatom_core/facets/racket_dsl/compiled/
+
+# ATS2
+*.o *.so *.a *.dat *.h
+/home/yuri/workbench/polyatom_core/facets/ats2_facet/*_dats.c
+
+# Lean4
+/home/yuri/workbench/polyatom_core/facets/lean_proof/.lake/
+/home/yuri/workbench/polyatom_core/facets/lean_proof/build/
+*.ilean
+
+# Julia
+/home/yuri/workbench/polyatom_core/facets/julia_math/Manifest.toml
+/home/yuri/workbench/polyatom_core/facets/julia_math/*.ji
+
+# Z3 / Python
+__pycache__/
+*.pyc
+
+# === Editor / IDE ===
+*.swp *.swo *~
+.vscode/ .idea/
+*.autosave
+
+# === System ===
+.DS_Store Thumbs.db
+
+# === Local config (keep templates) ===
+*.env
+*.local
+
+# === DO NOT IGNORE: Important project files ===
+# We explicitly keep:
+# - All .md documentation
+# - All .rkt, .rs, .ml, .ats, .lean, .jl source files
+# - All specs and notes
+# - dune-project, Cargo.toml, etc.

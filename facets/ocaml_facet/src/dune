@@ -1,0 +1,3 @@
+(executable
+ (name main)
+ (modules Main Atom Graph))

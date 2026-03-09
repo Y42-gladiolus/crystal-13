@@ -1,45 +1,58 @@
 mod models;
 mod graph;
-mod scheduler;
+mod parser;
 
-use models::Atom;
 use graph::DependencyGraph;
+use parser::load_atoms_from_json;
 
 fn main() {
-    println!("=== PolyAtom Core: Rust Facet ===");
-    
-    let mut graph = DependencyGraph::new();
+    println!("=== PolyAtom Core: Integration Mode ===");
 
-    let mut atom_a = Atom::new("build_core", 10);
-    atom_a.add_resource("cpu", 2);
-    graph.add_atom(atom_a).unwrap();
+    // Путь к данным от Racket
+    let input_path = "/home/yuri/workbench/polyatom_core/artifacts/atoms_data.json";
 
-    let mut atom_b = Atom::new("compile_libs", 5);
-    atom_b.add_dependency("build_core");
-    graph.add_atom(atom_b).unwrap();
-    graph.add_edge("compile_libs", "build_core").unwrap();
+    println!("Читаем данные из: {}", input_path);
 
-    let mut atom_c = Atom::new("run_tests", 8);
-    atom_c.add_dependency("build_core");
-    graph.add_atom(atom_c).unwrap();
-    graph.add_edge("run_tests", "build_core").unwrap();
+    // 1. Загружаем атомы (данные от Racket)
+    match load_atoms_from_json(input_path) {
+        Ok(atoms) => {
+            println!("Загружено атомов: {}", atoms.len());
 
-    let mut atom_d = Atom::new("deploy", 3);
-    atom_d.add_dependency("compile_libs");
-    atom_d.add_dependency("run_tests");
-    graph.add_atom(atom_d).unwrap();
-    graph.add_edge("deploy", "compile_libs").unwrap();
-    graph.add_edge("deploy", "run_tests").unwrap();
+            // 2. Строим граф (логика Rust)
+            let mut graph = DependencyGraph::new();
+            
+            // Сначала добавляем все атомы в граф
+            for atom in &atoms {
+                if let Err(e) = graph.add_atom(atom.clone()) {
+                    println!("Ошибка добавления атома {:?}: {:?}", atom.id, e);
+                }
+            }
 
-    println!("Атомов в графе: {}", graph.len());
+            // Затем добавляем связи (ребра)
+            for atom in &atoms {
+                // В нашей модели атом хранит список своих зависимостей.
+                // Значит, для каждой зависимости 'dep' создаем ребро: atom.id -> dep
+                for dep_id in &atom.dependencies {
+                    if let Err(e) = graph.add_edge(&atom.id, dep_id) {
+                        println!("Ошибка связи {} -> {}: {:?}", atom.id, dep_id, e);
+                    }
+                }
+            }
 
-    match graph.topological_sort() {
-        Ok(order) => {
-            println!("Порядок выполнения:");
-            for (i, id) in order.iter().enumerate() {
-                println!("  {}. {}", i + 1, id);
+            // 3. Запускаем планировщик (топологическая сортировка)
+            println!("\nЗапуск планировщика...");
+            match graph.topological_sort() {
+                Ok(plan) => {
+                    println!("\n✅ Успех! План выполнения:");
+                    for (i, id) in plan.iter().enumerate() {
+                        println!("  {}. {}", i + 1, id);
+                    }
+                }
+                Err(e) => println!("\n❌ Ошибка планирования: {:?}", e),
             }
         }
-        Err(e) => println!("Ошибка графа: {:?}", e),
+        Err(e) => println!("❌ Ошибка загрузки данных: {:?}", e),
     }
+    
+    println!("\n=== Integration Complete ===");
 }

@@ -1,31 +1,41 @@
 #lang racket
-(provide define-atom show-atoms export-to-json)
+(require json)
 
+;; ПРАВИЛО: ключи хеша - символы (авто-конвертация)
+;;          ВСЕ значения - строки/числа/списки строк (ручная конвертация)
 (define atoms (make-hash))
 
-(define-syntax (define-atom stx)
-  (syntax-case stx ()
-    [(_ name #:duration dur #:depends-on deps #:resources res)
-     #'(begin
-         (hash-set! atoms 'name
-           (hash 'id 'name 'duration dur 'dependencies deps 'resources res))
-         (printf "Атом '~a' создан\n" 'name))]))
+(hash-set! atoms 'build_core 
+  (hasheq 'id "build_core"           ; <-- СТРОКА
+          'duration 10 
+          'dependencies (list)))
+  
+(hash-set! atoms 'compile_libs 
+  (hasheq 'id "compile_libs"         ; <-- СТРОКА
+          'duration 5 
+          'dependencies (list "build_core")))
+  
+(hash-set! atoms 'run_tests 
+  (hasheq 'id "run_tests"            ; <-- СТРОКА
+          'duration 8 
+          'dependencies (list "build_core")))
+  
+(hash-set! atoms 'deploy 
+  (hasheq 'id "deploy"               ; <-- СТРОКА
+          'duration 3 
+          'dependencies (list "compile_libs" "run_tests")))
 
-(define (show-atoms)
-  (printf "\n=== Все атомы ===\n")
-  (for ([(id data) (in-hash atoms)])
-    (printf "  ~a: duration=~a\n" id (hash-ref data 'duration)))
-  (printf "Всего: ~a\n" (hash-count atoms)))
+;; Показываем
+(printf "\n=== Атомы ===\n")
+(for ([(id data) (in-hash atoms)])
+  (printf "  ~a: duration=~a\n" id (hash-ref data 'duration)))
+(printf "Всего: ~a\n" (hash-count atoms))
 
-(define (export-to-json filepath)
-  (with-output-to-file filepath #:exists 'replace
-    (lambda () (write (hash->list atoms)))))
+;; Экспорт
+(define atom-list (hash-values atoms))
 
-(define-atom build_core #:duration 10 #:depends-on '() #:resources '())
-(define-atom compile_libs #:duration 5 #:depends-on '(build_core) #:resources '())
-(define-atom run_tests #:duration 8 #:depends-on '(build_core) #:resources '())
-(define-atom deploy #:duration 3 #:depends-on '(compile_libs run_tests) #:resources '())
+(call-with-output-file "/home/yuri/workbench/polyatom_core/artifacts/atoms_data.json"
+  (lambda (port) (write-json atom-list port))
+  #:exists 'replace)
 
-(show-atoms)
-(export-to-json "/home/yuri/workbench/polyatom_core/artifacts/atoms_data.json")
-(printf "Экспорт завершён\n")
+(printf "JSON записан\n")

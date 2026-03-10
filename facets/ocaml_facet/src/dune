@@ -1,4 +1,4 @@
 (executable
  (name main)
- (modules Main Json_parser)
+ (modules Main Json_parser Topo_sort)
  (libraries yojson))

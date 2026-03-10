@@ -1,18 +1,18 @@
-(* PolyAtom Core: OCaml Integration *)
+(* PolyAtom Core: OCaml Integration + TopoSort *)
 open Printf
 
 let () =
-  printf "=== PolyAtom Core: OCaml Integration ===\n";
+  printf "=== PolyAtom Core: OCaml + TopoSort ===\n\n";
   
   let filepath = "/home/yuri/workbench/polyatom_core/artifacts/atoms_data.json" in
   printf "Читаем: %s\n" filepath;
   
   try
-    (* Загружаем атомы через парсер *)
+    (* 1. Загружаем атомы *)
     let atoms = Json_parser.load_atoms filepath in
     printf "✅ Загружено атомов: %d\n\n" (List.length atoms);
     
-    (* Выводим каждый атом *)
+    (* 2. Выводим атомы *)
     printf "Атомы:\n";
     List.iter (fun atom ->
       printf "  • %s (duration: %d, deps: [%s])\n"
@@ -21,7 +21,15 @@ let () =
         (String.concat ", " atom.Json_parser.dependencies)
     ) atoms;
     
-    printf "\n✅ OCaml интеграция успешна!\n"
+    (* 3. Топологическая сортировка *)
+    printf "\n🔄 Запуск топологической сортировки...\n";
+    match Topo_sort.sort atoms with
+    | Ok plan ->
+        printf "\n✅ План выполнения:\n";
+        List.iteri (fun i id -> printf "  %d. %s\n" (i + 1) id) plan;
+        printf "\n🎉 OCaml интеграция + сортировка успешна!\n"
+    | Error cycle ->
+        printf "\n❌ Обнаружен цикл в атомах: [%s]\n" (String.concat ", " cycle)
     
   with
   | Yojson.Json_error msg -> 

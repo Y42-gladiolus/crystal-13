@@ -1,4 +1,4 @@
-# dune build --verbose
+# dune build
 # OCAMLPARAM: unset
 # Shared cache: enabled-except-user-rules
 # Shared cache location: /home/yuri/.cache/dune/db
@@ -13,6 +13,11 @@
 #  ; build_dir = In_build_dir "default"
 #  ; instrument_with = []
 #  }
-# Actual targets:
-# - alias @@default
-$ /usr/bin/ocamlc.opt -config > /tmp/dune_8612f3_output
+$ /usr/bin/ocamlc.opt -config > /tmp/dune_eb604d_output
+$ (cd _build/default && /usr/bin/ocamldep.opt -modules -impl src/main.ml) > _build/default/src/.main.eobjs/dune__exe__Main.impl.d
+$ (cd _build/default && /usr/bin/ocamldep.opt -modules -impl src/topo_sort.ml) > _build/default/src/.main.eobjs/dune__exe__Topo_sort.impl.d
+> File "src/topo_sort.ml", line 14, characters 42-44:
+> 14 |   queue : queue;                          /* Атомы, готовые к выполнению */
+>                                                ^^
+> Error: Syntax error
+[2]

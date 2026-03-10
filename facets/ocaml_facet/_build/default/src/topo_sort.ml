@@ -1,41 +1,41 @@
-(* Топологическая сортировка (алгоритм Кана) *)
+(* Топологическая сортировка (алгоритм Кана) — ИСПРАВЛЕННАЯ ВЕРСИЯ *)
 (* Путь: /home/yuri/workbench/polyatom_core/facets/ocaml_facet/src/topo_sort.ml *)
 
 module StringMap = Map.Make(String)
-module StringSet = Set.Make(String)
 
-(* Тип для очереди: используем список как deque для простоты *)
 type queue = string list
 
-(* Состояние алгоритма *)
 type state = {
-  in_degree : int StringMap.t;           (* Количество незавершённых зависимостей *)
-  reverse_edges : string list StringMap.t; (* Кто зависит от данного атома *)
-  queue : queue;                          /* Атомы, готовые к выполнению */
-  result : string list;                   /* Итоговый порядок */
+  in_degree : int StringMap.t;
+  reverse_edges : string list StringMap.t;  (* Кто зависит от данного атома *)
+  queue : queue;
+  result : string list;
 }
 
-(* Инициализация состояния из списка атомов *)
 let init_state atoms =
   let empty_map = StringMap.empty in
-  let empty_rev = StringMap.empty in
   
   (* Считаем входящие степени и строим обратные рёбра *)
   let (in_degree, reverse_edges) = 
     List.fold_left (fun (deg_map, rev_map) atom ->
       let deps = atom.Json_parser.dependencies in
+      let atom_id = atom.Json_parser.id in
+      
       (* Начальная степень = количество зависимостей *)
-      let deg_map' = StringMap.add atom.Json_parser.id (List.length deps) deg_map in
-      (* Для каждой зависимости: этот атом зависит от неё *)
+      let deg_map' = StringMap.add atom_id (List.length deps) deg_map in
+      
+      (* FIX: Для каждой зависимости: текущий атом зависит от неё *)
+      (* Значит, в обратных рёбрах: зависимость -> [текущий атом] *)
       let rev_map' = List.fold_left (fun acc dep ->
         let dependents = match StringMap.find_opt dep acc with
-          | Some lst -> dep :: lst  (* Добавляем в голову списка *)
-          | None -> [dep]
+          | Some lst -> atom_id :: lst  (* FIX: добавляем atom_id, не dep! *)
+          | None -> [atom_id]
         in
         StringMap.add dep dependents acc
       ) rev_map deps in
+      
       (deg_map', rev_map')
-    ) (empty_map, empty_rev) atoms
+    ) (empty_map, empty_map) atoms
   in
   
   (* Начальная очередь: атомы без зависимостей *)
@@ -47,26 +47,22 @@ let init_state atoms =
   
   {
     in_degree;
-    reverse_edges = reverse_edges;  (* Уже построены выше *)
+    reverse_edges;
     queue = init_queue;
     result = [];
   }
 
-(* Один шаг алгоритма: обработать один атом из очереди *)
 let step state =
   match state.queue with
-  | [] -> None  (* Очередь пуста *)
+  | [] -> None
   | current :: rest ->
-      (* Добавляем текущий атом в результат *)
       let result' = current :: state.result in
       
-      (* Находим всех, кто зависит от текущего *)
       let dependents = match StringMap.find_opt current state.reverse_edges with
         | Some lst -> lst
         | None -> []
       in
       
-      (* Уменьшаем степень для зависимых и добавляем готовых в очередь *)
       let (in_degree', queue') = 
         List.fold_left (fun (deg_map, q) dep ->
           match StringMap.find_opt dep deg_map with
@@ -85,17 +81,14 @@ let step state =
         result = result';
       }
 
-(* Основной цикл: пока есть очередь, делаем шаги *)
 let rec run state =
   match step state with
-  | None -> List.rev state.result  (* Реверсим, так как добавляли в голову *)
+  | None -> List.rev state.result
   | Some state' -> run state'
 
-(* Публичная функция: сортировка списка атомов *)
 let sort atoms =
   let initial = init_state atoms in
   let result = run initial in
-  (* Проверка на циклы: если не все атомы в результате — есть цикл *)
   if List.length result = List.length atoms then
     Ok result
   else

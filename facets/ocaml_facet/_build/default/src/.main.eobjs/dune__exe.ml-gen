@@ -5,3 +5,6 @@ module Json_parser = Dune__exe__Json_parser
 
 (** @canonical Dune__exe.Main *)
 module Main = Dune__exe__Main
+
+(** @canonical Dune__exe.Topo_sort *)
+module Topo_sort = Dune__exe__Topo_sort

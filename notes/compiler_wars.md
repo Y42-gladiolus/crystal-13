@@ -408,3 +408,35 @@ OCaml собран и запущен. Топологическая сортир�
     Внимательно читай контракт ошибки — там прямо указано что ожидается
 Время на отладку: ~10 минут
 Статус: ✅ РЕШЕНО
+
+## Ошибка #19: OCaml Yojson - map vs List.map
+**Дата:** 2026-01-XX
+**Файл:** `/home/yuri/workbench/polyatom_core/facets/ocaml_facet/src/json_parser.ml`
+
+### Текст ошибки
+Error: This expression has type Yojson.Basic.t -> string
+       but an expression was expected of type Yojson.Basic.t -> Yojson.Basic.t
+
+### Причина
+- `to_list` возвращает `Yojson.Basic.t list`
+- `map` из `Yojson.Basic.Util` — это ` (Yojson.Basic.t -> Yojson.Basic.t) -> Yojson.Basic.t -> Yojson.Basic.t`
+- `to_string` — это `Yojson.Basic.t -> string`
+- Типы не совпадают: `string` ≠ `Yojson.Basic.t`
+
+### Решение
+```ocaml
+(* НЕПРАВИЛЬНО: *)
+dependencies = json |> member "dependencies" |> to_list |> map to_string
+
+(* ПРАВИЛЬНО - вариант 1: *)
+dependencies = json |> member "dependencies" |> to_list |> List.map to_string
+
+(* ПРАВИЛЬНО - вариант 2 (ещё лучше): *)
+dependencies = json |> member "dependencies" |> filter_list to_string
+Урок
+
+    В OCaml map и List.map — это разные функции с разными сигнатурами
+    Yojson.Basic.Util.map работает внутри monadic pipeline, а не со списками
+    Всегда проверяй тип функции перед использованием в конвейере |>
+Время на отладку: ~15 минут
+Статус: ✅ РЕШЕНО

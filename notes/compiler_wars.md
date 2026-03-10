@@ -819,3 +819,23 @@ implement main0 () =
 | ATS2 | 🟡 Базовый | ⏳ На паузе |
 | Lean4 | ⏳ | ⏳ Ожидает |
 
+
+## ATS2: Финальный статус сессии
+
+**Дата:** 2026-01-XX
+**Статус:** 🟡 БАЗОВЫЙ (на паузе до emacs)
+
+### Рабочий код сохранён
+- /home/yuri/workbench/polyatom_study/ats2/hello.dats
+- /home/yuri/workbench/polyatom_study/ats2/README.txt
+
+### Для будущей настройки emacs
+- Установить pats-mode
+- Настроить patsopt интеграцию
+- Проверить пути к ATS2 prelude
+
+### Критерии возврата к ATS2
+- [ ] emacs настроен с pats-mode
+- [ ] patsopt работает из редактора
+- [ ] Есть время на глубокое изучение
+

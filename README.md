@@ -24,3 +24,28 @@
 - /home/yuri/workbench/polyatom_core/notes/project_journal.md
 - /home/yuri/workbench/polyatom_core/specs/atom_naming_protocol.md
 - /home/yuri/workbench/polyatom_core/specs/math_model.md
+# PolyAtom Core
+
+Верифицируемый планировщик задач с полиморфной реализацией.
+
+## Грани
+
+| Язык | Статус | Роль |
+|------|--------|------|
+| Rust | ✅ | Системное ядро |
+| OCaml | ✅ | Функциональная альтернатива |
+| Racket | ✅ | DSL для описания задач |
+| ATS2 | 🟡 | Линейные типы (пауза) |
+| Lean4 | ✅ | Формальные доказательства |
+
+## Быстрый старт
+
+```bash
+# Racket → JSON
+cd facets/racket_dsl && racket atoms.rkt
+
+# Rust → Plan
+cd facets/rust_facet && cargo run
+
+# OCaml → Plan
+cd facets/ocaml_facet && dune build && ./_build/default/src/main.exe

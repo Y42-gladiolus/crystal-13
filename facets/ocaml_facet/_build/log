@@ -1,14 +1,14 @@
-# dune build
+# dune build --release
 # OCAMLPARAM: unset
 # Workspace root: /home/yuri/workbench/polyatom_core/facets/ocaml_facet
-$ /usr/bin/nproc > /tmp/dune950d30.output 2> /dev/null
+$ /usr/bin/nproc > /tmp/dune4d3aa7.output 2> /dev/null
 # Auto-detected concurrency: 4
 # disable binary cache
-$ /usr/bin/ocamlc.opt -config > /tmp/dunedf4fc3.output
+$ /usr/bin/ocamlc.opt -config > /tmp/dunebd3a43.output
 # Dune context:
 #  { name = "default"
 #  ; kind = "default"
-#  ; profile = Dyn
+#  ; profile = Release
 #  ; merlin = true
 #  ; for_host = None
 #  ; fdo_target_exe = None
@@ -154,6 +154,3 @@ $ /usr/bin/ocamlc.opt -config > /tmp/dunedf4fc3.output
 #      ; windows_unicode = false
 #      }
 #  }
-$ (cd _build/default && /usr/bin/ocamldep.opt -modules -impl src/json_parser.ml) > _build/default/src/.main.eobjs/json_parser.ml.d
-$ (cd _build/default && /usr/bin/ocamldep.opt -modules -impl src/main.ml) > _build/default/src/.main.eobjs/main.ml.d
-$ (cd _build/default && /usr/bin/ocamldep.opt -modules -impl src/topo_sort.ml) > _build/default/src/.main.eobjs/topo_sort.ml.d

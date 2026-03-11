@@ -1,0 +1,14 @@
+/home/yuri/workbench/polyatom_core/facets/fs_facet/bin/Debug/net8.0/Hello
+/home/yuri/workbench/polyatom_core/facets/fs_facet/bin/Debug/net8.0/Hello.deps.json
+/home/yuri/workbench/polyatom_core/facets/fs_facet/bin/Debug/net8.0/Hello.runtimeconfig.json
+/home/yuri/workbench/polyatom_core/facets/fs_facet/bin/Debug/net8.0/Hello.dll
+/home/yuri/workbench/polyatom_core/facets/fs_facet/bin/Debug/net8.0/Hello.pdb
+/home/yuri/workbench/polyatom_core/facets/fs_facet/obj/Debug/net8.0/Hello.GeneratedMSBuildEditorConfig.editorconfig
+/home/yuri/workbench/polyatom_core/facets/fs_facet/obj/Debug/net8.0/Hello.AssemblyInfoInputs.cache
+/home/yuri/workbench/polyatom_core/facets/fs_facet/obj/Debug/net8.0/Hello.AssemblyInfo.cs
+/home/yuri/workbench/polyatom_core/facets/fs_facet/obj/Debug/net8.0/Hello.csproj.CoreCompileInputs.cache
+/home/yuri/workbench/polyatom_core/facets/fs_facet/obj/Debug/net8.0/Hello.dll
+/home/yuri/workbench/polyatom_core/facets/fs_facet/obj/Debug/net8.0/refint/Hello.dll
+/home/yuri/workbench/polyatom_core/facets/fs_facet/obj/Debug/net8.0/Hello.pdb
+/home/yuri/workbench/polyatom_core/facets/fs_facet/obj/Debug/net8.0/Hello.genruntimeconfig.cache
+/home/yuri/workbench/polyatom_core/facets/fs_facet/obj/Debug/net8.0/ref/Hello.dll

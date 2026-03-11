@@ -1,104 +1,52 @@
-# PolyAtom Core
+# 🏆 PolyAtom Core
 
-## Путь проекта
-/home/yuri/workbench/polyatom_core
+**Верифицируемый планировщик задач с полиморфной реализацией**
 
-## Описание
-Верифицируемый планировщик ресурсов с полиморфной реализацией на 7 языках.
+## 📊 Статус
 
-## Структура
-- /home/yuri/workbench/polyatom_core/specs - Спецификации и контракты
-- /home/yuri/workbench/polyatom_core/notes - Заметки и журнал
-- /home/yuri/workbench/polyatom_core/facets - Реализации по языкам
-- /home/yuri/workbench/polyatom_core/solvers - Конфигурация Z3
-- /home/yuri/workbench/polyatom_core/benchmarks - Результаты тестов
-- /home/yuri/workbench/polyatom_core/scripts - Скрипты автоматизации
-- /home/yuri/workbench/polyatom_core/artifacts - Промежуточные данные
+| Метрика | Значение |
+|---------|----------|
+| Языков | **11** |
+| Доказательств | **15** (Lean4 + Coq) |
+| Бенчмарков | **4 категории** |
+| Уроков | **50+** (Compiler Wars) |
 
-## Быстрый старт
-1. Заполнить /home/yuri/workbench/polyatom_core/notes/setup_env.md версиями
-2. Запустить /home/yuri/workbench/polyatom_core/scripts/run_all_linters.sh
-3. Начать с Racket DSL в /home/yuri/workbench/polyatom_core/facets/racket_dsl
+## 🌍 Грани
 
-## Документация
-- /home/yuri/workbench/polyatom_core/notes/project_journal.md
-- /home/yuri/workbench/polyatom_core/specs/atom_naming_protocol.md
-- /home/yuri/workbench/polyatom_core/specs/math_model.md
-# PolyAtom Core
-
-Верифицируемый планировщик задач с полиморфной реализацией.
-
-## Грани
-
-| Язык | Статус | Роль |
-|------|--------|------|
-| Rust | ✅ | Системное ядро |
-| OCaml | ✅ | Функциональная альтернатива |
-| Racket | ✅ | DSL для описания задач |
-| ATS2 | 🟡 | Линейные типы (пауза) |
-| Lean4 | ✅ | Формальные доказательства |
-
-## Быстрый старт
-
-```bash
-# Racket → JSON
-cd facets/racket_dsl && racket atoms.rkt
-
-# Rust → Plan
-cd facets/rust_facet && cargo run
-
-# OCaml → Plan
-cd facets/ocaml_facet && dune build && ./_build/default/src/main.exe
-
-# PolyAtom Core
-
-Верифицируемый планировщик задач с полиморфной реализацией.
-
-## 🎯 Цель
-
-Исследование подходов к верификации через реализацию единого алгоритма
-(топологическая сортировка графа зависимостей) на разных языках.
-
-## 📊 Статус граней
-
-| Язык | Статус | Роль |
-|------|--------|------|
-| **Racket** | ✅ | DSL для описания задач |
-| **OCaml** | ✅ | Функциональная реализация |
-| **Rust** | ✅ | Системная реализация |
-| **ATS2** | 🟡 | Линейные типы (пауза) |
-| **Lean4** | ✅ | Формальные доказательства |
+| # | Язык | Роль | Статус |
+|---|------|------|--------|
+| 1 | Racket | DSL генератор | ✅ |
+| 2 | Rust | Системный executor | ✅ |
+| 3 | OCaml | Функциональный executor | ✅ |
+| 4 | Lean4 | Формальные доказательства | ✅ |
+| 5 | Zig | Минимальная память | ✅ |
+| 6 | Nim | Быстрое прототипирование | ✅ |
+| 7 | Coq | Тактики доказательств | ✅ |
+| 8 | Ada | Safety-critical | ✅ |
+| 9 | F# | Функциональный .NET | ✅ |
+| 10 | Agda | Зависимые типы | ✅ |
+| 11 | ATS2 | Линейные типы | ✅ |
 
 ## 🚀 Быстрый старт
 
 ```bash
-# Запустить все грани
-./scripts/run_all.sh
+# Валидатор (все грани)
+./scripts/validate_all.sh
 
-# Сравнить результаты
-./scripts/compare.sh
+# Бенчмарки
+./scripts/full_benchmark.sh
 
-
-Структура
-
-polyatom_core/
-├── facets/          # Реализации на языках
-├── scripts/         # Скрипты интеграции
-├── notes/           # Документация и журналы
-├── specs/           # Спецификации формата
-└── artifacts/       # Выходные данные
-
+# Отдельная грань
+cd facets/rust_facet && cargo run
 Документация
-
+notes/compiler_wars.md — 50+ уроков
+notes/benchmark_wsl_results.md — честные цифры
 notes/project_journal.md — история проекта
-notes/compiler_wars.md — уроки и ошибки
-notes/integration_report.md — отчёт об интеграции
 Достижения
-
-    ✅ 3 грани интегрированы через JSON
-    ✅ Топологическая сортировка работает
-    ✅ 40+ уроков задокументировано
-    ✅ Учебные материалы созданы
- Контакты
+✅ 11 языков в одном проекте
+✅ 15 математических доказательств
+✅ Честные бенчмарки (бинарники, не cargo run)
+✅ Миграция на WSL2 документирована
+📬 Контакты
 Репозиторий: https://codeberg.org/Y42-gladiolus/polyatom-core
-
+«Не существует лучшего языка. Есть правильный язык для правильной задачи.»

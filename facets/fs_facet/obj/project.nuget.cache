@@ -1,8 +1,10 @@
 {
   "version": 2,
-  "dgSpecHash": "8RS8CoKA3r0=",
+  "dgSpecHash": "spksov2MFwU=",
   "success": true,
-  "projectFilePath": "/home/yuri/workbench/polyatom_core/facets/fs_facet/Hello.csproj",
-  "expectedPackageFiles": [],
+  "projectFilePath": "/home/yuri/workbench/polyatom_core/facets/fs_facet/fs_facet.fsproj",
+  "expectedPackageFiles": [
+    "/home/yuri/.nuget/packages/fsharp.core/8.0.403/fsharp.core.8.0.403.nupkg.sha512"
+  ],
   "logs": []
 }

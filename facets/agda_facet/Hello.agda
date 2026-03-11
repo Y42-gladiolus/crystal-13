@@ -1,12 +1,9 @@
 module Hello where
-open import IO
-open import Data.String
-open import Data.Nat
+open import Agda.Builtin.String
+open import Agda.Builtin.Nat
 record Atom : Set where
   field
     id : String
-    duration : ℕ
+    duration : Nat
 buildCore : Atom
 buildCore = record { id = "build_core"; duration = 10 }
-main : IO ⊤
-main = record { run = λ _ → putStrLn "=== PolyAtom Core: Agda Facet ===" >> putStrLn "Hello from Agda!" >> return tt }

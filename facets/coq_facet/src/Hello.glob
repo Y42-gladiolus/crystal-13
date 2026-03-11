@@ -1,0 +1,24 @@
+DIGEST 5bd22c316f99d03ed72bc0819212f6f2
+FHello
+R69:86 Coq.Strings.String <> <> lib
+R104:118 Coq.Arith.Arith <> <> lib
+rec 129:132 <> Atom
+proj 148:149 <> id
+proj 163:170 <> duration
+R153:158 Coq.Strings.String <> string ind
+R174:176 Coq.Init.Datatypes <> nat ind
+def 193:202 <> build_core
+R206:209 Hello <> Atom rec
+R219:220 Hello <> id proj
+R219:220 Hello <> id proj
+R219:220 Hello <> id proj
+R239:246 Hello <> duration proj
+R239:246 Hello <> duration proj
+prf 267:281 <> duration_nonneg
+R288:291 Hello <> Atom rec
+binder 284:284 <> a:4
+R306:309 Coq.Init.Peano <> ::nat_scope:x_'>='_x not
+R296:303 Hello <> duration proj
+R305:305 Hello <> a:4 var
+R328:337 Coq.Arith.PeanoNat Nat le_0_l thm
+R328:337 Coq.Arith.PeanoNat Nat le_0_l thm

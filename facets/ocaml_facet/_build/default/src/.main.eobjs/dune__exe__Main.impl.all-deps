@@ -1,2 +1,3 @@
-dune__exe__Json_parser
-dune__exe__Topo_sort
+Dune__exe
+Json_parser
+Topo_sort

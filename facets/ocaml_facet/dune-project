@@ -1,2 +1,1 @@
-(lang dune 3.0)
-(name polyatom_ocaml)
+(lang dune 2.9)

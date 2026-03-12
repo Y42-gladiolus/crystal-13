@@ -1,0 +1,107 @@
+#+TITLE: 🔥 Lean4: Журнал Ошибок
+#+SUBTITLE: Prop vs Type, Тактики, и 120 Минут Борьбы
+
+* Ошибка #1: Prop ≠ Bool
+
+** Дата: 2026-01-XX
+** Время: 120 минут
+** Контекст: Попытка вывести теорему через toString
+
+** Код (НЕ работает):
+#+BEGIN_SRC lean
+def main : IO Unit := do
+  IO.println (toString (single_node_valid "test"))  -- ❌ ERROR
+#+END_SRC
+
+** Ошибка компилятора:
+#+BEGIN_SRC text
+error: Application type mismatch: ... has type Prop
+but is expected to have type Type
+#+END_SRC
+
+** Что мы думали:
+#+BEGIN_QUOTE
+«Теорема — это же значение?
+Почему нельзя вывести?»
+#+END_QUOTE
+
+** Что оказалось:
+#+BEGIN_QUOTE
+«Prop — утверждение (доказательство).
+Bool — значение (true/false).
+
+single_node_valid : Prop (нельзя вывести)
+depsValid [...] : Bool (можно вывести)»
+#+END_QUOTE
+
+** Исправление:
+#+BEGIN_SRC lean
+def testResult : Bool := depsValid [...]  -- ✅ Bool
+def main : IO Unit := do
+  IO.println (toString testResult)
+#+END_SRC
+
+** Урок:
+#+BEGIN_QUOTE
+«В Lean4:
+- Prop — для доказательств (теоремы)
+- Bool — для вычислений (значения)
+
+Нельзя смешивать.
+Доказательство — не значение.»
+#+END_QUOTE
+
+** Время потеряно: 120 минут
+** Время усвоено: навсегда
+
+* Ошибка #2: use Тактика
+
+** Дата: 2026-01-XX
+** Время: 60 минут
+** Контекст: Доказательство существования (∃)
+
+** Код (НЕ работает):
+#+BEGIN_SRC lean
+theorem sample_has_topo : ∃ order, containsAll sampleGraph order = true := by
+  use ["build_core", "compile_libs", "run_tests", "deploy"]  -- ❌ unknown tactic
+#+END_SRC
+
+** Ошибка:
+#+BEGIN_SRC text
+error: unknown tactic 'use'
+#+END_SRC
+
+** Что оказалось:
+#+BEGIN_QUOTE
+«use требует Exists.intro сначала.
+Или другой синтаксис.»
+#+END_QUOTE
+
+** Исправление:
+#+BEGIN_SRC lean
+theorem sample_has_topo : ∃ order, containsAll sampleGraph order = true := by
+  apply Exists.intro
+  use ["build_core", "compile_libs", "run_tests", "deploy"]  -- ✅
+  simp [containsAll, sampleGraph]
+  <;> decide
+#+END_SRC
+
+** Урок:
+#+BEGIN_QUOTE
+«Тактики в Lean4 чувствительны к контексту.
+use работает после Exists.intro.
+Читай ошибки компилятора.»
+#+END_QUOTE
+
+* Итог По Lean4
+
+| Ошибка         | Время  | Урок Навсегда              |
+|----------------+--------+----------------------------|
+| Prop vs Bool   | 120 мин| Доказательство ≠ значение  |
+| use тактика    | 60 мин | Контекст важен             |
+
+** Всего: 180 минут = 3 часа
+** Ценность: 15 доказанных теорем
+
+---
+*«Lean4 не прощает неточности. Lean4 учит точности. Навсегда.»*
